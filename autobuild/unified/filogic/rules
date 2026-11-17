@@ -4,6 +4,7 @@
 #
 
 . ${ab_global}/loglevel.sh
+. ${ab_global}/memory_measure.sh
 
 list_add_after $(hooks autobuild_prepare) platform_change_kernel_config filogic_change_kernel_config
 list_add_after $(hooks autobuild_prepare) filogic_change_kernel_config change_kernel_flowoffload_conf

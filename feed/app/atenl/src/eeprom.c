@@ -53,11 +53,16 @@ atenl_eeprom_init_chip_id(struct atenl *an, u8 *buf)
 	switch (an->chip_id) {
 	case MT7915_DEVICE_ID:
 		an->adie_id = 0x7975;
+		an->qa_chip_id = 0x7915;
 		break;
 	case MT7916_EEPROM_CHIP_ID:
 	case MT7916_DEVICE_ID:
+		an->adie_id = 0x7976;
+		an->qa_chip_id = 0x7916;
+		break;
 	case MT7981_DEVICE_ID:
 		an->adie_id = 0x7976;
+		an->qa_chip_id = 0x7981;
 		break;
 	case MT7986_DEVICE_ID: {
 		bool is_7975 = false;
@@ -75,13 +80,20 @@ atenl_eeprom_init_chip_id(struct atenl *an, u8 *buf)
 		}
 
 		an->adie_id = is_7975 ? 0x7975 : 0x7976;
+		an->qa_chip_id = 0x7986;
 		break;
 	}
 	case MT7996_DEVICE_ID:
+		an->qa_chip_id = 0x7990;
+		break;
 	case MT7992_DEVICE_ID:
+		an->qa_chip_id = 0x7992;
+		break;
 	case MT7990_DEVICE_ID:
+		an->qa_chip_id = 0x7993;
+		break;
 	case MT7999_DEVICE_ID:
-		/* TODO: parse info if required */
+		an->qa_chip_id = 0x7999;
 		break;
 	default:
 		atenl_err("Unknown chip id %x\n", an->chip_id);
@@ -1026,6 +1038,7 @@ atenl_eeprom_handle_cap(struct atenl *an, const char *args)
 	};
 	int i;
 
+	atenl_info("chip id: 0x%x\n", an->qa_chip_id);
 	for (i = 0; i < MAX_BAND_NUM; i++) {
 		struct atenl_band *anb;
 

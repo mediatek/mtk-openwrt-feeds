@@ -63,6 +63,7 @@ struct atenl_band {
 struct atenl {
 	struct atenl_band anb[MAX_BAND_NUM];
 	u16 chip_id;
+	u16 qa_chip_id;
 	u16 adie_id;
 	u8 main_phy_idx;
 

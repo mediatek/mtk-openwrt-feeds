@@ -27,7 +27,6 @@ fi
 
 if test x"${optee}" == x"yes"; then
 	list_add_after $(hooks autobuild_prepare) platform_change_openwrt_config platform_enable_optee_config
-	list_add_after $(hooks do_build) build_openwrt platform_build_optee_rpmb
 fi
 
 if test x"${secure_boot}" == x"yes"; then
@@ -159,31 +158,6 @@ platform_enable_optee_config() {
 	openwrt_config_enable CONFIG_OPTEE_FW_ENC_EARLY_TA
 	openwrt_config_enable CONFIG_OPTEE_MTK_TEST
 	openwrt_config_enable CONFIG_PACKAGE_optee-pkcs11
-}
-
-platform_build_optee_rpmb() {
-	# clean optee package
-	exec_log "make -C \"${openwrt_root}\" package/mtk/optee/optee-mediatek/clean V=s"
-
-	# add RPMB config
-	openwrt_config_enable CONFIG_OPTEE_RPMB_FS
-	openwrt_config_enable CONFIG_OPTEE_RPMB_WRITE_KEY
-
-	# defconfig
-	make_defconfig
-
-	# re-build optee
-	exec_log "make -C \"${openwrt_root}\" package/mtk/optee/optee-mediatek/compile V=s"
-
-	# revert RPMB config
-	openwrt_config_disable CONFIG_OPTEE_RPMB_FS
-	openwrt_config_disable CONFIG_OPTEE_RPMB_WRITE_KEY
-
-	# defconfig
-	make_defconfig
-
-	# clean optee package
-	exec_log "make -C \"${openwrt_root}\" package/mtk/optee/optee-mediatek/clean V=s"
 }
 
 platform_enable_security_config() {

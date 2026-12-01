@@ -242,3 +242,18 @@ free:
 	nlmsg_free(msg);
 	return -1;
 }
+
+int atenl_nl_update_boot_cal_sync_status(struct atenl *an)
+{
+	u32 offs = MT_EE_WIFI_CONNAC5_BOOT_CAL_CONF;
+	u8 action;
+	int ret;
+
+	offs = ALIGN_DOWN(offs, MT76_TM_EEPROM_BLOCK_SIZE);
+	ret = atenl_nl_write_eeprom(an, offs, &an->eeprom_data[offs]);
+	if (ret)
+		return ret;
+
+	action = MT76_TM_EEPROM_ACTION_BOOT_CAL_SYNC_STAUTS;
+	return atenl_nl_set_eeprom_action(an, action);
+}

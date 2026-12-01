@@ -73,13 +73,14 @@ struct atenl {
 	u8 *eeprom_data;
 	int eeprom_fd;
 	u16 eeprom_size;
-	u32 eeprom_prek_offs;
+	u32 eeprom_precal_offs;
 	enum atenl_eep_mode eeprom_mode;
 
 	u8 *cal;
 	u32 cal_size;
 	u32 cal_data_offs;
 	bool clear_cal;
+	bool skip_cal;
 
 	bool is_single_wiphy;
 
@@ -147,9 +148,14 @@ enum {
 #define MT_EE_WIFI_CONNAC5_CONF_TX_PATH		GENMASK(2, 0)
 #define MT_EE_WIFI_CONNAC5_CONF_RX_PATH		GENMASK(5, 3)
 
+#define MT_EE_WIFI_CONNAC5_BOOT_CAL_CONF	0x1a0
+enum {
+	MT_EE_WIFI_CONNAC5_BOOT_CAL_VALID = BIT(0),
+	MT_EE_WIFI_CONNAC5_BOOT_CAL_DFS_SKIP = BIT(1),
+};
+
 #define MT_EE_DO_RX_GAIN_CAL			0x1a1
 #define MT_EE_RX_GAIN_CAL			0x1830
-
 #define MT_EE_CAL_RX_GAIN_SIZE			748
 
 #define MT_EE_CONNAC5_DO_RX_GAIN_CAL(_band)	(0x1411 + (_band) * 0x400)
@@ -253,6 +259,7 @@ int atenl_nl_write_efuse_all(struct atenl *an);
 int atenl_nl_write_ext_eeprom_all(struct atenl *an);
 int atenl_nl_update_buffer_mode(struct atenl *an);
 int atenl_nl_get_wiphy(struct atenl *an);
+int atenl_nl_update_boot_cal_sync_status(struct atenl *an);
 int atenl_eeprom_init(struct atenl *an, u8 phy_idx);
 void atenl_eeprom_close(struct atenl *an);
 int atenl_eeprom_read_from_driver(struct atenl *an, u32 offset, int len);

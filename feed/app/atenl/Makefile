@@ -39,6 +39,8 @@ define Package/atenl/install
 	$(INSTALL_BIN) ./files/iwpriv.sh $(1)/usr/sbin/iwpriv
 	$(INSTALL_BIN) ./files/iwpriv.sh $(1)/usr/sbin/mwctl
 	$(INSTALL_DATA) ./files/utils.sh $(1)/lib/atenl/utils.sh
+	mkdir -p $(1)/etc/init.d
+	$(INSTALL_BIN) ./files/bootcal.init $(1)/etc/init.d/bootcal
 endef
 
 $(eval $(call BuildPackage,atenl))

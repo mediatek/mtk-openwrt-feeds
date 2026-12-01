@@ -25,6 +25,7 @@ typedef int64_t s64, ktime_t;
 #endif
 
 #define UL(x)		(_UL(x))
+#define BIT(_n)		(UL(1) << (_n))
 
 #define GENMASK_INPUT_CHECK(h, l) 0
 #define __GENMASK(h, l) \
@@ -44,7 +45,11 @@ typedef int64_t s64, ktime_t;
 	})
 
 #ifndef ARRAY_SIZE
-#define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
+#define ARRAY_SIZE(a)		(sizeof(a) / sizeof(a[0]))
+#endif
+
+#ifndef ALIGN_DOWN
+#define ALIGN_DOWN(x, a)	((x) & ~((a) - 1))
 #endif
 
 static inline int snprintf_error(size_t size, int res)

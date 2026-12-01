@@ -106,36 +106,37 @@ atenl_eeprom_init_chip_id(struct atenl *an, u8 *buf)
 static void
 atenl_eeprom_init_max_size(struct atenl *an)
 {
+#define MT_EE_CONNAC5_PRECAL_OFFSET	0x7000
 	switch (an->chip_id) {
 	case MT7915_DEVICE_ID:
 		an->eeprom_size = 3584;
-		an->eeprom_prek_offs = 0x62;
+		an->eeprom_precal_offs = 0x62;
 		break;
 	case MT7916_EEPROM_CHIP_ID:
 	case MT7916_DEVICE_ID:
 	case MT7981_DEVICE_ID:
 	case MT7986_DEVICE_ID:
 		an->eeprom_size = 4096;
-		an->eeprom_prek_offs = 0x19a;
+		an->eeprom_precal_offs = 0x19a;
 		break;
 	case MT7996_DEVICE_ID:
 	case MT7992_DEVICE_ID:
 	case MT7990_DEVICE_ID:
 		an->eeprom_size = 7680;
-		an->eeprom_prek_offs = 0x1a5;
+		an->eeprom_precal_offs = 0x1a5;
 		break;
 	case MT7999_DEVICE_ID:
 		an->eeprom_size = 25600;
-		an->eeprom_prek_offs = 0x140b;
+		an->eeprom_precal_offs = 0x140b;
 		break;
 	default:
 		break;
 	}
 
-	if (!is_connac5(an))
-		an->cal_data_offs = an->eeprom_size + PRE_CAL_INFO;
+	if (is_connac5(an))
+		an->cal_data_offs = MT_EE_CONNAC5_PRECAL_OFFSET;
 	else
-		an->cal_data_offs = an->eeprom_size;
+		an->cal_data_offs = an->eeprom_size + PRE_CAL_INFO;
 }
 
 static int
@@ -246,6 +247,12 @@ atenl_eeprom_sync_precal(struct atenl *an)
 	ssize_t len, total = 0;
 	char precal_file[64];
 	off_t size;
+
+	if (an->skip_cal)
+		return -1;
+
+	if (an->cal)
+		return 0;
 
 	snprintf(precal_file, sizeof(precal_file),
 		 "/sys/kernel/debug/ieee80211/phy%d/mt76/precal",
@@ -928,7 +935,7 @@ atenl_eeprom_sync_to_driver(struct atenl *an)
 static void
 atenl_eeprom_reset_precal_bit(struct atenl *an)
 {
-	u32 offs = an->eeprom_prek_offs;
+	u32 offs = an->eeprom_precal_offs;
 	int i;
 
 	switch (an->chip_id) {
@@ -945,6 +952,9 @@ atenl_eeprom_reset_precal_bit(struct atenl *an)
 static int
 atenl_eeprom_handle_sync(struct atenl *an, const char *args)
 {
+	if (atenl_eeprom_read_from_driver(an, 0, an->eeprom_size))
+		return -1;
+
 	return atenl_eeprom_write_flash(an);
 }
 
@@ -983,7 +993,7 @@ atenl_eeprom_handle_flash_clear(struct atenl *an, const char *args)
 
 clear:
 	atenl_eeprom_sync_precal(an);
-	size = an->eeprom_size + an->cal_size;
+	size = an->cal_data_offs + an->cal_size;
 	flash_size = lseek(fd, 0, SEEK_END);
 	if (flash_size < 0) {
 		atenl_err("Failed to seek to the end of the file\n");
@@ -1017,6 +1027,9 @@ out:
 static int
 atenl_eeprom_handle_precal_clear(struct atenl *an, const char *args)
 {
+	if (atenl_eeprom_read_from_driver(an, 0, an->eeprom_size))
+		return -1;
+
 	an->clear_cal = true;
 	atenl_eeprom_reset_precal_bit(an);
 
@@ -1072,39 +1085,54 @@ static int
 atenl_eeprom_handle_set(struct atenl *an, const char *args)
 {
 	char *s, *token, *end;
-	u32 offset, val = 0;
-	int count;
+	u32 base_offs, val = 0;
+	int i, count;
 
 	if (!args)
 		return -1;
 
-	offset = (u32)strtoul(args, &end, 16);
-	if (end == args || *end != '=' || offset >= an->eeprom_size)
+	base_offs = (u32)strtoul(args, &end, 16);
+	if (end == args || *end != '=' || base_offs >= an->eeprom_size)
 		return -1;
 
 	s = end + 1;
 	token = strtok(s, ",");
-	for (count = 0; token; offset++, count++) {
-		if (offset >= an->eeprom_size) {
-			offset--;
+	for (count = 0; token; count++) {
+		u32 offs = base_offs + count;
+
+		if (offs >= an->eeprom_size) {
 			count--;
 			break;
 		}
 
 		val = (u32)strtoul(token, NULL, 16);
-		if (offset != 0 && offset != 1)
-			an->eeprom_data[offset] = val;
+		if (offs != 0 && offs != 1)
+			an->eeprom_data[offs] = val;
 		token = strtok(NULL, ",");
 		if (!token)
 			break;
 	}
 	if (count)
 		atenl_info("set offsets from 0x%x to 0x%x\n",
-				offset - count, offset);
+			   base_offs, base_offs + count);
 	else
-		atenl_info("set offset 0x%x to 0x%x\n", offset, val);
+		atenl_info("set offset 0x%x to 0x%x\n", base_offs, val);
+
+	/* make sure the atenl is in sync with the driver.
+	 * The driver only accepts block-aligned offsets, so write whole
+	 * blocks starting from the one that contains base_offs.
+	 */
+	for (i = ALIGN_DOWN(base_offs, MT76_TM_EEPROM_BLOCK_SIZE);
+	     i <= base_offs + count; i += MT76_TM_EEPROM_BLOCK_SIZE)
+		if (atenl_nl_write_eeprom(an, i, &an->eeprom_data[i]))
+			goto err;
 
 	return 0;
+
+err:
+	/* restore old values */
+	atenl_eeprom_read_from_driver(an, base_offs, count + 1);
+	return -1;
 }
 
 static int
@@ -1210,6 +1238,55 @@ atenl_eeprom_handle_rx_gain_sync(struct atenl *an, const char *args)
 					     MT_EE_CONNAC5_CAL_RX_GAIN_SIZE);
 }
 
+static inline void
+atenl_eeprom_set_boot_cal_valid(struct atenl *an, bool valid)
+{
+	u8 val = MT_EE_WIFI_CONNAC5_BOOT_CAL_VALID;
+	u8 *eeprom = an->eeprom_data;
+
+	if (valid)
+		eeprom[MT_EE_WIFI_CONNAC5_BOOT_CAL_CONF] |= val;
+	else
+		eeprom[MT_EE_WIFI_CONNAC5_BOOT_CAL_CONF] &= ~val;
+}
+
+static int
+atenl_eeprom_handle_boot_cal_sync(struct atenl *an, const char *args)
+{
+	int ret;
+
+	if (!is_connac5(an)) {
+		atenl_info("Boot calibration is only supported in Connac 5\n");
+		return 0;
+	}
+
+	/* check whether precal data is present */
+	ret = atenl_eeprom_sync_precal(an);
+	if (ret < 0)
+		return ret;
+
+	if (atenl_eeprom_read_from_driver(an, 0, an->eeprom_size)) {
+		ret = -1;
+		goto out;
+	}
+
+	/* ensure the valid bit is cleared initially */
+	atenl_eeprom_set_boot_cal_valid(an, false);
+	ret = atenl_eeprom_write_flash(an);
+	if (ret)
+		goto out;
+
+	atenl_eeprom_set_boot_cal_valid(an, true);
+	an->skip_cal = true;
+	ret = atenl_eeprom_write_flash(an);
+
+out:
+	atenl_eeprom_set_boot_cal_valid(an, !ret);
+	atenl_nl_update_boot_cal_sync_status(an);
+
+	return ret;
+}
+
 static const struct atenl_eeprom_cmd cmd_table[] = {
 	{ "sync eeprom all",		atenl_eeprom_handle_sync },
 	{ "clear eeprom all",		atenl_eeprom_handle_flash_clear },
@@ -1225,6 +1302,7 @@ static const struct atenl_eeprom_cmd cmd_table[] = {
 	{ "eeprom write to ext",	atenl_eeprom_handle_write_ext },
 	{ "eeprom ibf sync",		atenl_eeprom_handle_ibf_sync },
 	{ "eeprom rx gain sync",	atenl_eeprom_handle_rx_gain_sync },
+	{ "eeprom boot cal sync",	atenl_eeprom_handle_boot_cal_sync },
 };
 
 int atenl_eeprom_cmd_handler(struct atenl *an, u8 phy_idx, char *cmd)

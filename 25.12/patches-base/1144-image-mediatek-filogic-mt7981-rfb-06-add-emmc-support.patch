@@ -1,0 +1,10 @@
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -2268,6 +2268,7 @@ define Device/mediatek_mt7981-rfb
+ 	mt7981-rfb-sfp-eth1 \
+ 	mt7981-rfb-mxl-2p5g-phy-eth1 \
+ 	mt7981-rfb-mxl-2p5g-phy-swp5 \
++	mt7981-rfb-emmc \
+ 	mt7981-spidev
+   DEVICE_DTS_DIR := $(DTS_DIR)/
+   DEVICE_DTC_FLAGS := --pad 4096

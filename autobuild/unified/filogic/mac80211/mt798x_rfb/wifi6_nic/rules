@@ -1,0 +1,6 @@
+#!/bin/sh
+
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Branch of the softmac_* Wi-Fi source feeds (opt-in, see ../../rules)
+wifi_src_branch="mp4.3-6.12"

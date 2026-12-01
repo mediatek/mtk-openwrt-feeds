@@ -1,16 +1,22 @@
 diff --git a/package/kernel/mac80211/Makefile b/package/kernel/mac80211/Makefile
-index c476468..b161bd8 100644
+index c476468..9f6113e 100644
 --- a/package/kernel/mac80211/Makefile
 +++ b/package/kernel/mac80211/Makefile
-@@ -22,6 +22,7 @@ PKG_SOURCE:=backports-$(PKG_VERSION).tar.zst
+@@ -22,6 +22,13 @@ PKG_SOURCE:=backports-$(PKG_VERSION).tar.zst
  PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(if $(BUILD_VARIANT),$(PKG_NAME)-$(BUILD_VARIANT)/)backports-$(PKG_VERSION)
  PKG_BUILD_PARALLEL:=1
  
++MTK_WIFI_FEED:=$(TOPDIR)/feeds/softmac_mac80211
++ifneq ($(wildcard $(MTK_WIFI_FEED)),)
++PKG_FILE_DEPENDS:=$(wildcard $(MTK_WIFI_FEED)/*)
++PKG_UNPACK=mkdir -p $(PKG_BUILD_DIR) && tar -C $(MTK_WIFI_FEED) --exclude=.git -cf - . | tar -C $(PKG_BUILD_DIR) -xf -
++endif
++
 +SOURCE_PATH:=./src
  PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
  
  PKG_DRIVERS = \
-@@ -80,6 +81,10 @@ config-y:= \
+@@ -80,6 +87,10 @@ config-y:= \
  	WLAN_VENDOR_ST \
  	WLAN_VENDOR_TI \
  	WLAN_VENDOR_ZYDAS \
@@ -21,7 +27,7 @@ index c476468..b161bd8 100644
  
  config-$(call config_package,cfg80211,$(ALL_VARIANTS)) += CFG80211
  config-$(CONFIG_PACKAGE_CFG80211_TESTMODE) += NL80211_TESTMODE
-@@ -284,7 +289,7 @@ endif
+@@ -284,7 +295,7 @@ endif
  
  MAKE_OPTS:= \
  	$(subst -C $(LINUX_DIR),-C "$(PKG_BUILD_DIR)",$(KERNEL_MAKEOPTS)) \
@@ -30,7 +36,7 @@ index c476468..b161bd8 100644
  	KLIB_BUILD="$(LINUX_DIR)" \
  	MODPROBE=true \
  	KLIB=$(TARGET_MODULES_DIR) \
-@@ -305,6 +310,7 @@ define Build/Prepare
+@@ -305,6 +316,7 @@ define Build/Prepare
  	rm -rf $(PKG_BUILD_DIR)
  	mkdir -p $(PKG_BUILD_DIR)
  	$(PKG_UNPACK)

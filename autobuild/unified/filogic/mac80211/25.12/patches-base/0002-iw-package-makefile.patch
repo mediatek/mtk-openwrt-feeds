@@ -1,0 +1,17 @@
+diff --git a/package/network/utils/iw/Makefile b/package/network/utils/iw/Makefile
+index e75e8d1..08a1e37 100644
+--- a/package/network/utils/iw/Makefile
++++ b/package/network/utils/iw/Makefile
+@@ -15,6 +15,12 @@ PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.xz
+ PKG_SOURCE_URL:=@KERNEL/software/network/iw
+ PKG_HASH:=7d182e498289ab39b257da6780d562e415377107f50358ee5b55b8cfe40b1e33
+ 
++MTK_WIFI_FEED:=$(TOPDIR)/feeds/softmac_iw
++ifneq ($(wildcard $(MTK_WIFI_FEED)),)
++PKG_FILE_DEPENDS:=$(wildcard $(MTK_WIFI_FEED)/*)
++PKG_UNPACK=mkdir -p $(PKG_BUILD_DIR) && tar -C $(MTK_WIFI_FEED) --exclude=.git -cf - . | tar -C $(PKG_BUILD_DIR) -xf -
++endif
++
+ PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
+ PKG_LICENSE:=GPL-2.0
+ PKG_CPE_ID:=cpe:/a:kernel:iw

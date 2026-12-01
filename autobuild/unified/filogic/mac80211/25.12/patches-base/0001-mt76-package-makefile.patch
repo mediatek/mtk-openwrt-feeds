@@ -1,8 +1,21 @@
 diff --git a/package/kernel/mt76/Makefile b/package/kernel/mt76/Makefile
-index 483cc35..eb03e1d 100644
+index 483cc35..ee8a17a 100644
 --- a/package/kernel/mt76/Makefile
 +++ b/package/kernel/mt76/Makefile
-@@ -238,6 +238,7 @@ define KernelPackage/mt7915e
+@@ -6,6 +6,12 @@ PKG_RELEASE:=3
+ PKG_LICENSE:=BSD-3-Clause-Clear
+ PKG_LICENSE_FILES:=
+ 
++MTK_WIFI_FEED:=$(TOPDIR)/feeds/softmac_mt76
++ifneq ($(wildcard $(MTK_WIFI_FEED)),)
++PKG_FILE_DEPENDS:=$(wildcard $(MTK_WIFI_FEED)/*)
++PKG_UNPACK=mkdir -p $(PKG_BUILD_DIR) && tar -C $(MTK_WIFI_FEED) --exclude=.git -cf - . | tar -C $(PKG_BUILD_DIR) -xf -
++endif
++
+ PKG_SOURCE_URL:=https://github.com/openwrt/mt76
+ PKG_SOURCE_PROTO:=git
+ PKG_SOURCE_DATE:=2026-03-19
+@@ -238,6 +244,7 @@ define KernelPackage/mt7915e
    DEPENDS+=@PCI_SUPPORT +kmod-mt76-connac +kmod-hwmon-core +kmod-thermal +@DRIVER_11AX_SUPPORT +@KERNEL_RELAY
    FILES:= $(PKG_BUILD_DIR)/mt7915/mt7915e.ko
    AUTOLOAD:=$(call AutoProbe,mt7915e)
@@ -10,7 +23,7 @@ index 483cc35..eb03e1d 100644
  endef
  
  define KernelPackage/mt7916-firmware
-@@ -316,13 +317,30 @@ define KernelPackage/mt7921e
+@@ -316,13 +323,30 @@ define KernelPackage/mt7921e
    AUTOLOAD:=$(call AutoProbe,mt7921e)
  endef
  
@@ -42,7 +55,7 @@ index 483cc35..eb03e1d 100644
  endef
  
  define KernelPackage/mt7990-firmware
-@@ -414,6 +432,11 @@ ifdef CONFIG_PACKAGE_MAC80211_MESH
+@@ -414,6 +438,11 @@ ifdef CONFIG_PACKAGE_MAC80211_MESH
    NOSTDINC_FLAGS += -DCONFIG_MAC80211_MESH
  endif
  
@@ -54,7 +67,7 @@ index 483cc35..eb03e1d 100644
  ifdef CONFIG_PACKAGE_CFG80211_TESTMODE
    NOSTDINC_FLAGS += -DCONFIG_NL80211_TESTMODE
    PKG_MAKE_FLAGS += CONFIG_NL80211_TESTMODE=y
-@@ -517,12 +540,21 @@ endif
+@@ -517,12 +546,21 @@ endif
  ifdef CONFIG_PACKAGE_kmod-mt7925e
    PKG_MAKE_FLAGS += CONFIG_MT7925E=m
  endif
@@ -77,7 +90,7 @@ index 483cc35..eb03e1d 100644
  		modules
  	$(MAKE) -C $(PKG_BUILD_DIR)/tools
  endef
-@@ -627,6 +659,7 @@ endef
+@@ -627,6 +665,7 @@ endef
  define KernelPackage/mt7981-firmware/install
  	$(INSTALL_DIR) $(1)/lib/firmware/mediatek
  	cp \
@@ -85,7 +98,7 @@ index 483cc35..eb03e1d 100644
  		$(PKG_BUILD_DIR)/firmware/mt7981_wa.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7981_wm.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7981_rom_patch.bin \
-@@ -636,6 +669,11 @@ endef
+@@ -636,6 +675,11 @@ endef
  define KernelPackage/mt7986-firmware/install
  	$(INSTALL_DIR) $(1)/lib/firmware/mediatek
  	cp \
@@ -97,7 +110,7 @@ index 483cc35..eb03e1d 100644
  		$(PKG_BUILD_DIR)/firmware/mt7986_wa.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7986_wm_mt7975.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7986_wm.bin \
-@@ -675,6 +713,7 @@ define KernelPackage/mt7990-firmware/install
+@@ -675,6 +719,7 @@ define KernelPackage/mt7990-firmware/install
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7990_eeprom_2i5i.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7990_rom_patch.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7990_wm.bin \
@@ -105,7 +118,7 @@ index 483cc35..eb03e1d 100644
  		$(1)/lib/firmware/mediatek/mt7996
  endef
  
-@@ -688,6 +727,7 @@ define KernelPackage/mt7992-firmware/install
+@@ -688,6 +733,7 @@ define KernelPackage/mt7992-firmware/install
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_rom_patch.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_wa.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_wm.bin \
@@ -113,7 +126,7 @@ index 483cc35..eb03e1d 100644
  		$(1)/lib/firmware/mediatek/mt7996
  endef
  
-@@ -700,6 +740,7 @@ define KernelPackage/mt7992-23-firmware/install
+@@ -700,6 +746,7 @@ define KernelPackage/mt7992-23-firmware/install
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_rom_patch_23.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_wa_23.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7992_wm_23.bin \
@@ -121,7 +134,7 @@ index 483cc35..eb03e1d 100644
  		$(1)/lib/firmware/mediatek/mt7996
  endef
  
-@@ -718,6 +759,7 @@ define KernelPackage/mt7996-firmware/install
+@@ -718,6 +765,7 @@ define KernelPackage/mt7996-firmware/install
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_rom_patch.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_wa.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_wm.bin \
@@ -129,7 +142,7 @@ index 483cc35..eb03e1d 100644
  		$(1)/lib/firmware/mediatek/mt7996
  endef
  
-@@ -729,9 +771,19 @@ define KernelPackage/mt7996-233-firmware/install
+@@ -729,9 +777,19 @@ define KernelPackage/mt7996-233-firmware/install
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_rom_patch_233.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_wa_233.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7996/mt7996_wm_233.bin \
@@ -149,7 +162,7 @@ index 483cc35..eb03e1d 100644
  define Package/mt76-test/install
  	mkdir -p $(1)/usr/sbin
  	$(INSTALL_BIN) $(PKG_BUILD_DIR)/tools/mt76-test $(1)/usr/sbin
-@@ -788,5 +840,7 @@ $(eval $(call KernelPackage,mt7992-23-firmware))
+@@ -788,5 +846,7 @@ $(eval $(call KernelPackage,mt7992-23-firmware))
  $(eval $(call KernelPackage,mt7996-firmware-common))
  $(eval $(call KernelPackage,mt7996-firmware))
  $(eval $(call KernelPackage,mt7996-233-firmware))

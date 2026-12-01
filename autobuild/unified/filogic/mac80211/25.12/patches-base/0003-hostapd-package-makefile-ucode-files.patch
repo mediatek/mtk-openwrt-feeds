@@ -14,10 +14,23 @@ index 742cd78..db058fd 100644
  	bool "Enable support for unsecure and obsolete WEP"
  	depends on PACKAGE_hostapd-common
 diff --git a/package/network/services/hostapd/Makefile b/package/network/services/hostapd/Makefile
-index 8152497..467280a 100644
+index 691929d..419fad6 100644
 --- a/package/network/services/hostapd/Makefile
 +++ b/package/network/services/hostapd/Makefile
-@@ -28,6 +28,7 @@ PKG_CONFIG_DEPENDS:= \
+@@ -13,6 +13,12 @@ PKG_SOURCE_DATE:=2025-08-26
+ PKG_SOURCE_VERSION:=ca266cc24d8705eb1a2a0857ad326e48b1408b20
+ PKG_MIRROR_HASH:=59ac677093f524ff98588abd9f33805a336a6e929d6814222f0d784c854f2343
+ 
++MTK_WIFI_FEED:=$(TOPDIR)/feeds/softmac_hostapd
++ifneq ($(wildcard $(MTK_WIFI_FEED)),)
++PKG_FILE_DEPENDS:=$(wildcard $(MTK_WIFI_FEED)/*)
++PKG_UNPACK=mkdir -p $(PKG_BUILD_DIR) && tar -C $(MTK_WIFI_FEED) --exclude=.git -cf - . | tar -C $(PKG_BUILD_DIR) -xf -
++endif
++
+ PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
+ PKG_LICENSE:=BSD-3-Clause
+ PKG_CPE_ID:=cpe:/a:w1.fi:hostapd
+@@ -28,6 +34,7 @@ PKG_CONFIG_DEPENDS:= \
  	CONFIG_DRIVER_11AC_SUPPORT \
  	CONFIG_DRIVER_11AX_SUPPORT \
  	CONFIG_DRIVER_11BE_SUPPORT \
@@ -25,7 +38,7 @@ index 8152497..467280a 100644
  	CONFIG_WPA_ENABLE_WEP
  
  PKG_BUILD_FLAGS:=gc-sections lto
-@@ -46,8 +47,9 @@ LOCAL_TYPE=$(strip \
+@@ -46,8 +53,9 @@ LOCAL_TYPE=$(strip \
  LOCAL_AND_LIB_VARIANT=$(patsubst hostapd-%,%,\
  		      $(patsubst wpad-%,%,\
  		      $(patsubst supplicant-%,%,\
@@ -36,7 +49,7 @@ index 8152497..467280a 100644
  
  LOCAL_VARIANT=$(patsubst %-internal,%,\
  	      $(patsubst %-openssl,%,\
-@@ -86,22 +88,30 @@ ifneq ($(LOCAL_VARIANT),mini)
+@@ -86,22 +94,30 @@ ifneq ($(LOCAL_VARIANT),mini)
    ifneq ($(CONFIG_DRIVER_11BE_SUPPORT),)
      HOSTAPD_IEEE80211BE:=y
    endif
@@ -71,7 +84,7 @@ index 8152497..467280a 100644
  	$(if $(HOSTAPD_IEEE80211BE),CONFIG_OCV=y)
  
  
-@@ -574,12 +584,32 @@ define Package/eapol-test-mbedtls
+@@ -574,12 +590,32 @@ define Package/eapol-test-mbedtls
    PROVIDES:=eapol-test
  endef
  
@@ -104,7 +117,7 @@ index 8152497..467280a 100644
  	rm -f $(PKG_BUILD_DIR)/.config_*
  	touch $(subst .configured_,.config_,$(STAMP_CONFIGURED))
    endef
-@@ -603,14 +633,14 @@ TARGET_CPPFLAGS := \
+@@ -603,14 +639,14 @@ TARGET_CPPFLAGS := \
  	-D_GNU_SOURCE \
  	$(if $(CONFIG_WPA_MSG_MIN_PRIORITY),-DCONFIG_MSG_MIN_PRIORITY=$(CONFIG_WPA_MSG_MIN_PRIORITY))
  
@@ -121,7 +134,7 @@ index 8152497..467280a 100644
  	$(MAKE) $(PKG_JOBS) -C $(PKG_BUILD_DIR)/$(1) \
  		$(TARGET_CONFIGURE_OPTS) \
  		$(DRIVER_MAKEOPTS) \
-@@ -639,6 +669,9 @@ define Build/Compile/wpad
+@@ -639,6 +675,9 @@ define Build/Compile/wpad
  		MULTICALL=1 \
  		wpa_cli wpa_supplicant_multi.a \
  	)
@@ -131,7 +144,7 @@ index 8152497..467280a 100644
  	+export MAKEFLAGS="$(MAKE_JOBSERVER)"; $(TARGET_CC) -o $(PKG_BUILD_DIR)/wpad \
  		$(TARGET_CFLAGS) \
  		./files/multicall.c \
-@@ -651,6 +684,9 @@ define Build/Compile/hostapd
+@@ -651,6 +690,9 @@ define Build/Compile/hostapd
  	+$(call Build/RunMake,hostapd, \
  		hostapd hostapd_cli \
  	)
@@ -141,7 +154,7 @@ index 8152497..467280a 100644
  endef
  
  define Build/Compile/supplicant
-@@ -689,12 +725,13 @@ define Build/Compile
+@@ -689,12 +731,13 @@ define Build/Compile
  endef
  
  define Install/hostapd/full
@@ -156,7 +169,7 @@ index 8152497..467280a 100644
  endef
  
  define Package/hostapd-full/conffiles
-@@ -718,13 +755,11 @@ endif
+@@ -718,13 +761,11 @@ endif
  
  define Install/hostapd
  	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/share/hostap
@@ -170,7 +183,7 @@ index 8152497..467280a 100644
  endef
  
  define Package/hostapd-common/install
-@@ -793,6 +828,13 @@ Package/wpa-supplicant-mesh-openssl/install = $(Package/wpa-supplicant/install)
+@@ -793,6 +834,13 @@ Package/wpa-supplicant-mesh-openssl/install = $(Package/wpa-supplicant/install)
  Package/wpa-supplicant-mesh-wolfssl/install = $(Package/wpa-supplicant/install)
  Package/wpa-supplicant-mesh-mbedtls/install = $(Package/wpa-supplicant/install)
  
@@ -184,7 +197,7 @@ index 8152497..467280a 100644
  ifneq ($(LOCAL_TYPE),hostapd)
    define Package/wpa-cli/install
  	$(INSTALL_DIR) $(1)/usr/sbin
-@@ -868,3 +910,4 @@ $(eval $(call BuildPackage,eapol-test))
+@@ -868,3 +916,4 @@ $(eval $(call BuildPackage,eapol-test))
  $(eval $(call BuildPackage,eapol-test-openssl))
  $(eval $(call BuildPackage,eapol-test-wolfssl))
  $(eval $(call BuildPackage,eapol-test-mbedtls))

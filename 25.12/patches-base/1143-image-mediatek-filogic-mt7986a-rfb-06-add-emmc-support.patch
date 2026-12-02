@@ -1,0 +1,18 @@
+--- a/target/linux/mediatek/image/filogic.mk
++++ b/target/linux/mediatek/image/filogic.mk
+@@ -2296,6 +2296,7 @@ define Device/mediatek_mt7986a-rfb
+ 	mt7986-spim-nand \
+ 	mt7986-spim-nand-nmbm \
+ 	mt7986-spim-nor \
++	mt7986-rfb-emmc \
+ 	mt7986-spidev
+   DEVICE_DTS_DIR := $(DTS_DIR)/
+   DEVICE_DTC_FLAGS := --pad 4096
+@@ -2323,6 +2324,7 @@ define Device/mediatek_mt7986b-rfb
+ 	mt7986-spim-nand \
+ 	mt7986-spim-nand-nmbm \
+ 	mt7986-spim-nor \
++	mt7986-rfb-emmc \
+ 	mt7986-spidev
+   DEVICE_DTS_DIR := $(DTS_DIR)/
+   DEVICE_DTC_FLAGS := --pad 4096

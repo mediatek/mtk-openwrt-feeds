@@ -97,6 +97,9 @@ filogic_change_kernel_config() {
 	kernel_config_enable CONFIG_ZTS8232
 	kernel_config_enable CONFIG_PHY_MTK_PCIE
 	kernel_config_enable CONFIG_MTK_EMIMPU
+
+	# WiFi boot calibration configs
+	kernel_config_enable CONFIG_CRC8
 }
 
 # KDB (Kernel Debugger) is a built-in Linux kernel debugger

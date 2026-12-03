@@ -141,7 +141,6 @@ menu "OP-TEE OS Configuration"
 		config OPTEE_REE_FS
 			bool "OP-TEE REE(Rich Execution Environment) FS"
 			default y
-			depends on !OPTEE_RPMB_FS
 			help
 			  Enable this option to store data to REE(Linux) file system
 			  when invoking storage APIs by TAs

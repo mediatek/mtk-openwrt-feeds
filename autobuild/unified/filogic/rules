@@ -161,6 +161,8 @@ platform_enable_optee_config() {
 	openwrt_config_enable CONFIG_OPTEE_FW_ENC_EARLY_TA
 	openwrt_config_enable CONFIG_OPTEE_MTK_TEST
 	openwrt_config_enable CONFIG_PACKAGE_optee-pkcs11
+	openwrt_config_enable CONFIG_OPTEE_REE_FS
+	openwrt_config_enable CONFIG_OPTEE_RPMB_FS
 }
 
 platform_enable_security_config() {

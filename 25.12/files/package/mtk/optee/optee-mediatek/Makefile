@@ -65,11 +65,7 @@ OPTEE_MAKE_FLAGS += PYTHON3=$(STAGING_DIR_HOST)/bin/python3 \
 
 define Package/optee-os-mediatek/install
 	$(INSTALL_DIR) $(BIN_DIR)
-ifeq ($(CONFIG_OPTEE_RPMB_FS),y)
-	$(CP) $(PKG_BUILD_DIR)/out/arm-plat-$(PLAT)/core/tee.bin $(BIN_DIR)/$(PLAT_FLAVOR)-tee-emmc.bin
-else
-	$(CP) $(PKG_BUILD_DIR)/out/arm-plat-$(PLAT)/core/tee.bin $(BIN_DIR)/$(PLAT_FLAVOR)-tee-spim-nand.bin
-endif
+	$(CP) $(PKG_BUILD_DIR)/out/arm-plat-$(PLAT)/core/tee.bin $(BIN_DIR)/$(PLAT_FLAVOR)-tee.bin
 endef
 
 Package/optee-os/install = $(Package/optee-os-mediatek/install)

@@ -90,11 +90,12 @@ index 483cc35..ee8a17a 100644
  		modules
  	$(MAKE) -C $(PKG_BUILD_DIR)/tools
  endef
-@@ -627,6 +665,7 @@ endef
+@@ -627,6 +665,8 @@ endef
  define KernelPackage/mt7981-firmware/install
  	$(INSTALL_DIR) $(1)/lib/firmware/mediatek
  	cp \
 +		$(PKG_BUILD_DIR)/firmware/mt7981_eeprom_mt7976_dbdc.bin \
++		$(PKG_BUILD_DIR)/firmware/mt7981_eeprom_mt7976_dbdc_2i5i.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7981_wa.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7981_wm.bin \
  		$(PKG_BUILD_DIR)/firmware/mt7981_rom_patch.bin \

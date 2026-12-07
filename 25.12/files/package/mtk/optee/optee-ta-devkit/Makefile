@@ -6,12 +6,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=optee_ta_devkit
-PKG_VERSION:=4.9.0
+PKG_VERSION:=4.11.0
 
 PKG_SOURCE:=optee_os-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL_FILE:=$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://github.com/OP-TEE/optee_os/archive/refs/tags/
-PKG_HASH:=9400e16c45bfa45f15585b2c933b86c449e7de05def0ecaaa62a4f38973a3a45
+PKG_HASH:=e357633822c5382adbbb3c62781eb362afd8260599a5ce158a243ead74beee8e
 TAR_OPTIONS+=--transform 's/optee_os-$(PKG_VERSION)/$(PKG_NAME)-$(PKG_VERSION)/'
 PKG_BUILD_DEPENDS:=openssl/host
 

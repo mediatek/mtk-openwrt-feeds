@@ -6,12 +6,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=optee_test
-PKG_VERSION:=4.9.0
+PKG_VERSION:=4.11.0
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL_FILE:=$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://github.com/OP-TEE/optee_test/archive/refs/tags/
-PKG_HASH:=b7158740dc4ea2f585363097ebd60a265eef0e078674d70636b1731be94780cc
+PKG_HASH:=81868b93b3318d303a0637beee2169e36e4185fc25bcf2652ca09c9c7492078d
 PKG_INSTALL:=1
 
 include $(INCLUDE_DIR)/package.mk

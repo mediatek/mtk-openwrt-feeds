@@ -1,5 +1,5 @@
 diff --git a/package/network/services/hostapd/Makefile b/package/network/services/hostapd/Makefile
-index 419fad6..7a431e5 100644
+index 9e50c47..b9a490a 100644
 --- a/package/network/services/hostapd/Makefile
 +++ b/package/network/services/hostapd/Makefile
 @@ -5,14 +5,9 @@
@@ -7,7 +7,7 @@ index 419fad6..7a431e5 100644
  
  PKG_NAME:=hostapd
 +PKG_VERSION:=4.3.6.12
- PKG_RELEASE:=7
+ PKG_RELEASE:=9
  
 -PKG_SOURCE_URL:=https://w1.fi/hostap.git
 -PKG_SOURCE_PROTO:=git

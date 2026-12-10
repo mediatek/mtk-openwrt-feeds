@@ -1,18 +1,20 @@
-From 1b5db1016559bcccc38bf7942f9ed04b676c0570 Mon Sep 17 00:00:00 2001
+From f4cca9da97b90de739e22adeeb0c4d6d90ae6d84 Mon Sep 17 00:00:00 2001
 From: Rex Lu <rex.lu@mediatek.com>
 Date: Wed, 18 Dec 2024 19:39:18 +0800
-Subject: [PATCH 06/15] dts 88d option type 2 support
+Subject: [PATCH 06/22] dts 88d option type 2 support
 
 Signed-off-by: Rex Lu <rex.lu@mediatek.com>
 ---
  arch/arm64/boot/dts/mediatek/mt7988d-rfb.dts | 10 ++++++++++
  1 file changed, 10 insertions(+)
 
+diff --git a/arch/arm64/boot/dts/mediatek/mt7988d-rfb.dts b/arch/arm64/boot/dts/mediatek/mt7988d-rfb.dts
+index e1bad99..e39bd1a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt7988d-rfb.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt7988d-rfb.dts
-@@ -64,6 +64,16 @@
-  * -ssusb1: usb@11200000 (u2 port and u3 port)
-  */
+@@ -68,6 +68,16 @@ &eth {
+ 	mediatek,qdma-pkt-rx-wdone;
+ };
  
 +&pcie0 {
 +	pcie@0,0 {
@@ -27,3 +29,6 @@ Signed-off-by: Rex Lu <rex.lu@mediatek.com>
  &pcie1 {
  	status = "disabled";
  };
+-- 
+2.45.2
+

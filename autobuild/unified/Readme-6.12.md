@@ -45,6 +45,13 @@ saveenv
     saveenv
     ```
 
+- Filogic820 (MT7981) - GMAC1 is MaxLinear GPY211 2.5G PHY case
+```
+setenv bootconf mt7981-rfb-spim-nand-nmbm
+setenv bootconf_extra mt7981-rfb-mxl-2p5g-phy-eth1
+saveenv
+```
+
 ##### SPIM-NAND
 Note: Please follow the SOP below to upgrade the bl2 and fip on your board.
 
@@ -70,6 +77,7 @@ Note: Please follow the SOP below to upgrade the U-Boot image and GPT partition 
 - Filogic860/Filogic660/MT7992 802.11a/b/g/n/ac/ax/be BE7200/BE5000 2.4/5G PCIe Chip
 - Filogic850/Filogic660/MT7992 802.11a/b/g/n/ac/ax/be BE7200/BE5000 2.4/5G PCIe Chip
 - Filogic850/Filogic650/MT7990 802.11a/b/g/n/ac/ax/be BE3600 2.4/5G PCIe Chip
+- Filogic820/MT7981 802.11a/b/g/n/ac/ax AX3000 2.4/5GHz SoC Device
 ---
 
 ### Default EEPROM Bin
@@ -96,6 +104,10 @@ Note: Please follow the SOP below to upgrade the U-Boot image and GPT partition 
 - Filogic850/BE3600 (2-3)
   - eFEM: mt7990_eeprom.bin
   - iFEM: mt7990_eeprom_2i5i.bin
+
+- Filogic820/AX3000 (2-3)
+  - eFEM: mt7981_eeprom_mt7976_dbdc.bin
+  - iFEM: mt7981_eeprom_mt7976_dbdc_2i5i.bin
 
 ## Wi-Fi 8 Latest Release Version
 - **Date**: 2026-11-13
@@ -317,3 +329,76 @@ bash ../mtk-openwrt-feeds/autobuild/unified/autobuild.sh clean
 | netifd                   | PKG_VERSION:=2025-10-20       | N/A                                                                               |
 | MAC80211                 | PKG_VERSION:=wireless-next-2025-11-27 (backport-6.18) | **Patches**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/kernel/mac80211/patches |
 | MT76                     | PKG_SOURCE_DATE:=2025-12-15   | **Makefile**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0001-mt76-package-makefile.patch <br /> **Patches**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/kernel/mt76/patches <br /> **Firmware**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/kernel/mt76/src/firmware/mt7996 |
+
+## Wi-Fi 6 Latest Release Version
+
+- **Date**: 2026-12-14
+- **Modified By**: Benjamin Lin (benjamin-jw.lin@mediatek.com)
+- **Version**:
+  - Driver Version: 4.4.26.03
+  - Filogic820 Firmware Version: 20261117201206
+- **Document Reference**:
+  - MAC80211 MT76 Programming Guide V5.1
+  - MT76 Test Mode Programming Guide V2.7.2
+- **Summary**:
+  - Wi-Fi 6 MP4.3 release inherits all platform and Wi-Fi features from the previous [MP2.3 release](https://github.com/mediatek/mtk-openwrt-feeds/tree/main/autobuild/autobuild_5.4_mac80211_release#wi-fi-6-latest-release-version).
+  - New features
+    - Low Power 1RPD & Min-Tx
+    - Multiple Single SKU tables and file mode
+
+#### Filogic 820 WiFi6 4.3 Formal Release (2026-12-14)
+
+```bash
+# Get OpenWrt 25.12 source code from Git Server
+git clone --branch openwrt-25.12 https://git.openwrt.org/openwrt/openwrt.git openwrt
+cd openwrt; git checkout 6f0f5cfefbf8ce25423d3b2138c4950a30c2f874; cd -;
+
+# Get mtk-openwrt-feeds source code
+git clone --branch main https://github.com/mediatek/mtk-openwrt-feeds.git
+cd mtk-openwrt-feeds; git checkout 932c2249b1a4f2a344e2c674c60e2ed41a15c1e2; cd -;
+
+# Choose one SKU to build (1st Build)
+cd openwrt
+
+# Change Feeds Revision
+# vim ../mtk-openwrt-feeds/autobuild/unified/feed_revision
+packages 9e2f5d8e57f12a79ca90cd40d38452047fcb4e40
+luci d84362e69a11d369ec13ab94b799489d069bdb6a
+routing bfe1c696846e6c5bf69df97d155f639879cf9729
+softmac_mt76 092420a2ebecb7ba4302544c36c119c586a61854
+softmac_mac80211 e788115c6f92c7cac59aa54c89609b823792ab60
+softmac_hostapd 2a15479010b4480d714beeb1be7e0c17d9a98b6a
+softmac_iw 96d9639ad71d91d5e6ddb96fe582482a8ec55a05
+softmac_wifi_scripts 8a89ba9006bf6310a2062e0649e12c62cbc8a4eb
+
+# Select one SKU to build
+## All-In-One MTK Reference Board (RFB) and BananaPi BPI-R4
+bash ../mtk-openwrt-feeds/autobuild/unified/autobuild.sh filogic-mac80211-mt798x_rfb-wifi6_nic
+
+# Further Build (After 1st full build)
+bash ../mtk-openwrt-feeds/autobuild/unified/autobuild.sh build
+# or
+make V=s
+
+# Clean OpenWrt source tree
+bash ../mtk-openwrt-feeds/autobuild/unified/autobuild.sh clean
+```
+
+##### WiFi Package Version
+
+| **Platform**     | **OpenWrt-25.12**                                        | **github.com/mediatek/mtk-openwrt-feeds** |
+|------------------|----------------------------------------------------------|-------------------------------------------|
+| Kernel           | 6.12.121                                                 | ./feeds/mtk_openwrt_feed/25.12/patches-base <br /> ./feeds/mtk_openwrt_feed/25.12/files <br /> ./feeds/mtk_openwrt_feed/25.12/patches-feeds |
+
+| **WiFi Package** | **OpenWrt-25.12**                                                            | **MTK Internal Patches** |
+|------------------|------------------------------------------------------------------------------|--------------------------|
+| Hostapd          | PKG_VERSION:=4.3.6.12 <br /> PKG_SOURCE_DATE:=2026-02-19                     | **Makefile**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0003-hostapd-package-makefile-ucode-files.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/mt798x_rfb/wifi6_nic/25.12/patches-base/0003-hostapd-Makefile.patch <br /> **Files**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/network/services/hostapd/files <br /> **Patches**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0008-change-hostapd-to-wpad-full-openssl.patch |
+| libnl-tiny       | PKG_SOURCE_DATE:=2025-12-02                                                  | N/A |
+| iw               | PKG_VERSION:=4.3.6.12 (upstream 6.17)                                        | **Makefile**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0002-iw-package-makefile.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/mt798x_rfb/wifi6_nic/25.12/patches-base/0004-iw-Makefile.patch |
+| iwinfo           | PKG_SOURCE_DATE:=2026-11-28                                                  | N/A |
+| wireless-regdb   | PKG_VERSION:=2026.09.03                                                      | **Patches**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/firmware/wireless-regdb/patches |
+| ucode            | PKG_SOURCE_DATE:=2026-07-09                                                  | **Patches**: ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/files/package/utils/ucode/patches |
+| wifi-scripts     | PKG_VERSION:=4.3.6.12                                                        | **Makefile**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0010-wifi-script-package-makefile.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/mt798x_rfb/wifi6_nic/25.12/patches-base/0005-wifi-script-Makefile.patch |
+| netifd           | PKG_SOURCE_DATE:=2026-02-26                                                  | **Patches**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/25.12/patches-base/0013-disable-packet-steering-reload-service.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0007-Revert-netifd-fix-napi-process-name-matching-in-pack.patch |
+| MAC80211         | PKG_VERSION:=4.3.6.12 (upstream: wireless-next-2026-02-04 (backport-6.18.7)) | **Makefile**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0004-mac80211-package-makefile.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/mt798x_rfb/wifi6_nic/25.12/patches-base/0002-mac80211-Makefile.patch |
+| MT76             | PKG_VERSION:=4.3.6.12 <br /> PKG_SOURCE_DATE:=2026-03-13                     | **Makefile**: <br />&emsp; (1) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/25.12/patches-base/0001-mt76-package-makefile.patch <br />&emsp; (2) ./feeds/mtk_openwrt_feed/autobuild/unified/filogic/mac80211/mt798x_rfb/wifi6_nic/25.12/patches-base/0001-mt76-Makefile.patch <br /> **Firmware**: ./feeds/softmac_mt76/firmware |

@@ -1,0 +1,45 @@
+---
+[v1] net: ethernet: mtk_eth_soc: pad cpu tx frames to minimum ethernet frame size
+
+The GDM TX hardware does not handle frames of 16 bytes or less and may
+hang when such a frame is transmitted by the CPU. Pad CPU-transmitted
+frames to the minimum Ethernet frame size (without FCS) to avoid the
+TX hang.
+---
+v1: Pad cpu tx frames to minimum ethernet frame size.
+---
+
+From 8b881cead87c3fa25fddb3c5a1677b09834a0fec Mon Sep 17 00:00:00 2001
+From: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
+Date: Mon, 28 Dec 2026 11:53:34 +0800
+Subject: [PATCH] net: ethernet: mtk_eth_soc: pad cpu tx frames to minimum
+ ethernet frame size
+
+The GDM TX hardware does not handle frames of 16 bytes or less and may
+hang when such a frame is transmitted by the CPU. Pad CPU-transmitted
+frames to the minimum Ethernet frame size (without FCS) to avoid the
+TX hang.
+
+Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
+---
+ drivers/net/ethernet/mediatek/mtk_eth_soc.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+index 3240fcd..7337b7b 100644
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -2411,6 +2411,10 @@ static netdev_tx_t mtk_start_xmit(struct sk_buff *skb, struct net_device *dev)
+ 			goto dropped;
+ 	}
+ 
++	/* pad short frames to the minimum Ethernet frame length */
++	if (eth_skb_pad(skb))
++		goto dropped;
++
+ 	/* normally we can rely on the stack not calling this more than once,
+ 	 * however we have 2 queues running on the same ring so we need to lock
+ 	 * the ring access
+-- 
+2.45.2
+

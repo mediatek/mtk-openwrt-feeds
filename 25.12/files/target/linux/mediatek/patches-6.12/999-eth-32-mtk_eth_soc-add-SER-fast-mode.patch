@@ -1,10 +1,14 @@
 ---
-[v1] net: ethernet: mtk_eth_soc: add NETSYS SER fast mode
+[v2] net: ethernet: mtk_eth_soc: add NETSYS SER fast mode
 
 Add fast mode for System Error Recovery that avoids PHY power-down when GMAC
 is not hung. This optimization saves several seconds during SER by using
 MAC_LINK_DOWN instead of PHY reset, preventing WiFi traffic interruption.
 ---
+v2: Add handling for GDM TX/RX hang cases to mtk_phy_should_powerdown()
+    to ensure NETSYS can reset both MAC and GDM when Ethernet behaves
+    abnormally. Add NETSYS SER fast mode support to the mtk_hw_reset()
+    path. Fix incorrect rst_mask usage in mtk_hw_warm_reset().
 v1: Add NETSYS SER fast mode.
 ---
 
@@ -30,7 +34,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -799,6 +799,7 @@ static void mtk_mac_config(struct phylin
+@@ -806,6 +806,7 @@ static void mtk_mac_config(struct phylin
  		}
  	}
  
@@ -38,7 +42,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	mac->interface = state->interface;
  	mtk_set_mcr_max_rx(mac, MTK_MAX_RX_LENGTH);
  
-@@ -1158,6 +1159,9 @@ static void mtk_mac_link_up(struct phyli
+@@ -1165,6 +1166,9 @@ static void mtk_mac_link_up(struct phyli
  					   phylink_config);
  
  	mac->speed = speed;
@@ -48,7 +52,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	if (mtk_is_netsys_v3_or_greater(mac->hw) && mtk_interface_mode_is_xgmii(interface))
  		mtk_xgdm_mac_link_up(mac, phy, mode, interface, speed, duplex,
  				     tx_pause, rx_pause);
-@@ -4344,6 +4348,68 @@ static int mtk_max_gmac_mtu(struct mtk_e
+@@ -4419,6 +4423,70 @@ static int mtk_max_gmac_mtu(struct mtk_e
  	return max_mtu;
  }
  
@@ -70,8 +74,10 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 +	 * if the MAC will be reset.
 +	 */
 +	for (i = 0; i < 3; i++) {
-+		if ((eth->reset.mac_tx_hang_count[i] > 2)||
-+		    (eth->reset.mac_rx_hang_count[i] > 2))
++		if ((eth->reset.mac_tx_hang_count[i] > 2) ||
++		    (eth->reset.mac_rx_hang_count[i] > 2) ||
++		    (eth->reset.gdm_tx_hang_count[i] > 2) ||
++		    (eth->reset.gdm_rx_hang_count[i] > 2))
 +			return true;
 +	}
 +
@@ -117,7 +123,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  static int mtk_open(struct net_device *dev)
  {
  	struct mtk_mac *mac = netdev_priv(dev);
-@@ -4353,13 +4419,6 @@ static int mtk_open(struct net_device *d
+@@ -4428,13 +4496,6 @@ static int mtk_open(struct net_device *d
  
  	ppe_num = eth->soc->ppe_num;
  
@@ -131,7 +137,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	/* we run 2 netdevs on the same dma ring so we only bring it up once */
  	if (!refcount_read(&eth->dma_refcnt)) {
  		const struct mtk_soc_data *soc = eth->soc;
-@@ -4367,10 +4426,8 @@ static int mtk_open(struct net_device *d
+@@ -4442,10 +4503,8 @@ static int mtk_open(struct net_device *d
  		int i;
  
  		err = mtk_start_dma(eth);
@@ -143,7 +149,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  		for (i = 0; i < ARRAY_SIZE(eth->ppe); i++)
  			mtk_ppe_start(eth->ppe[i]);
-@@ -4424,7 +4481,20 @@ static int mtk_open(struct net_device *d
+@@ -4499,7 +4558,20 @@ static int mtk_open(struct net_device *d
  		refcount_inc(&eth->dma_refcnt);
  	}
  
@@ -165,7 +171,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	netif_tx_start_all_queues(dev);
  
  	if (mtk_is_netsys_v2_or_greater(eth))
-@@ -4489,11 +4559,17 @@ static int mtk_stop(struct net_device *d
+@@ -4564,11 +4636,17 @@ static int mtk_stop(struct net_device *d
  	struct mtk_eth *eth = mac->hw;
  	int i;
  
@@ -186,20 +192,28 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
  	/* only shutdown DMA if this is the last user */
  	if (!refcount_dec_and_test(&eth->dma_refcnt))
-@@ -4851,8 +4927,11 @@ static void mtk_hw_warm_reset(struct mtk
- 		return;
+@@ -4893,7 +4971,10 @@ static void mtk_hw_reset(struct mtk_eth
+ 		val = RSTCTRL_PPE0;
  	}
  
+-	ethsys_reset(eth, RSTCTRL_ETH | RSTCTRL_FE | val);
 +	if (mtk_phy_should_powerdown(eth))
-+		rst_mask |= RSTCTRL_ETH;
++		val |= RSTCTRL_ETH;
 +
++	ethsys_reset(eth, RSTCTRL_FE | val);
+ 
+ 	if (mtk_is_netsys_v3_or_greater(eth))
+ 		regmap_write(eth->ethsys, ETHSYS_FE_RST_CHK_IDLE_EN,
+@@ -4927,7 +5008,7 @@ static void mtk_hw_warm_reset(struct mtk
+ 	}
+ 
  	if (mtk_is_netsys_v3_or_greater(eth)) {
 -		rst_mask = RSTCTRL_ETH | RSTCTRL_PPE0_V3;
 +		rst_mask = RSTCTRL_PPE0_V3;
  		if (MTK_HAS_CAPS(eth->soc->caps, MTK_RSTCTRL_PPE1))
  			rst_mask |= RSTCTRL_PPE1_V3;
  		if (MTK_HAS_CAPS(eth->soc->caps, MTK_RSTCTRL_PPE2))
-@@ -4860,11 +4939,11 @@ static void mtk_hw_warm_reset(struct mtk
+@@ -4935,13 +5016,16 @@ static void mtk_hw_warm_reset(struct mtk
  
  		rst_mask |= RSTCTRL_WDMA0 | RSTCTRL_WDMA1 | RSTCTRL_WDMA2;
  	} else if (mtk_is_netsys_v2_or_greater(eth)) {
@@ -212,8 +226,13 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 +		rst_mask = RSTCTRL_PPE0;
  	}
  
++	if (mtk_phy_should_powerdown(eth))
++		rst_mask |= RSTCTRL_ETH;
++
  	regmap_update_bits(eth->ethsys, ETHSYS_RSTCTRL, rst_mask, rst_mask);
-@@ -5624,6 +5703,8 @@ static void mtk_pending_work(struct work
+ 
+ 	udelay(1);
+@@ -5714,6 +5798,8 @@ static void mtk_pending_work(struct work
  			mt7988_esw_force_link(eth, true);
  	}
  
@@ -224,7 +243,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	mtk_wed_fe_reset_complete();
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
-@@ -1655,11 +1655,15 @@ struct mtk_eth {
+@@ -1661,11 +1661,15 @@ struct mtk_eth {
   */
  struct mtk_mac {
  	int				id;

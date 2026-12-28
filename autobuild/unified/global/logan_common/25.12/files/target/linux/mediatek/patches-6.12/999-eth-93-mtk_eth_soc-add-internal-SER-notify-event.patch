@@ -207,7 +207,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 +#endif		/* MTK_ETH_RESET_H */
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -37,6 +37,7 @@
+@@ -38,6 +38,7 @@
  
  #include "mtk_eth_soc.h"
  #include "mtk_eth_dbg.h"
@@ -215,7 +215,17 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  #include "mtk_wed.h"
  
  #if defined(CONFIG_NET_MEDIATEK_HNAT) || defined(CONFIG_NET_MEDIATEK_HNAT_MODULE)
-@@ -5305,7 +5306,8 @@ static void mtk_hw_warm_reset(struct mtk
+@@ -5631,7 +5632,8 @@ static void mtk_hw_reset(struct mtk_eth
+ 		if (MTK_HAS_CAPS(eth->soc->caps, MTK_RSTCTRL_PPE2))
+ 			val |= RSTCTRL_PPE2;
+ 
+-		val |= RSTCTRL_WDMA0 | RSTCTRL_WDMA1 | RSTCTRL_WDMA2;
++		if (eth->reset.event == MTK_FE_START_RESET)
++			val |= RSTCTRL_WDMA0 | RSTCTRL_WDMA1 | RSTCTRL_WDMA2;
+ 	} else if (mtk_is_netsys_v2_or_greater(eth)) {
+ 		val = RSTCTRL_PPE0_V2;
+ 
+@@ -5686,7 +5688,8 @@ static void mtk_hw_warm_reset(struct mtk
  		if (MTK_HAS_CAPS(eth->soc->caps, MTK_RSTCTRL_PPE2))
  			rst_mask |= RSTCTRL_PPE2;
  
@@ -225,7 +235,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	} else if (mtk_is_netsys_v2_or_greater(eth)) {
  		rst_mask = RSTCTRL_PPE0_V2;
  		if (MTK_HAS_CAPS(eth->soc->caps, MTK_RSTCTRL_PPE1))
-@@ -5409,6 +5411,7 @@ static bool mtk_hw_check_dma_hang(struct
+@@ -5793,6 +5796,7 @@ static bool mtk_hw_check_dma_hang(struct
  		    wtx_busy && cdm_busy && oq_free) {
  			if (++eth->reset.wdma_hang_count[i] > 2) {
  				dev_warn(eth->dev, "detect WDMA%d Tx hang!\n", i);
@@ -233,7 +243,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  				eth->reset.wdma_hang_count[i] = 0;
  				ret = true;
  			}
-@@ -5445,6 +5448,7 @@ static bool mtk_hw_check_dma_hang(struct
+@@ -5829,6 +5833,7 @@ static bool mtk_hw_check_dma_hang(struct
  		    (rxfc_cnt == eth->reset.gdm_rxfc_cnt[i])) {
  			if (++eth->reset.mac_tx_hang_count[i] > 2) {
  				dev_warn(eth->dev, "detect GMAC%d Tx hang!\n", i + 1);
@@ -241,7 +251,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  				eth->reset.mac_tx_hang_count[i] = 0;
  				ret = true;
  			}
-@@ -5457,6 +5461,7 @@ static bool mtk_hw_check_dma_hang(struct
+@@ -5841,6 +5846,7 @@ static bool mtk_hw_check_dma_hang(struct
  		if (gmac_rx && (rxgp_cnt == eth->reset.gdm_rxgp_cnt[i])) {
  			if (++eth->reset.mac_rx_hang_count[i] > 2) {
  				dev_warn(eth->dev, "detect GMAC%d Rx hang!\n", i + 1);
@@ -249,15 +259,15 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  				eth->reset.mac_rx_hang_count[i] = 0;
  				ret = true;
  			}
-@@ -5474,6 +5479,7 @@ skip_gmac:
- 		    ((gdm_txfsm == eth->reset.gdm_txfsm[i]) && (gdm_txfsm == 0x1033))) {
+@@ -5861,6 +5867,7 @@ skip_gmac:
+ 		    (gdm_txpar == eth->reset.gdm_txpar[i] && gdm_txpar != 0)) {
  			if (++eth->reset.gdm_tx_hang_count[i] > 2) {
  				dev_warn(eth->dev, "detect GDM%d Tx hang!\n", i + 1);
 +				eth->reset.event = MTK_FE_STOP_TRAFFIC;
  				eth->reset.gdm_tx_hang_count[i] = 0;
  				ret = true;
  			}
-@@ -5497,6 +5503,7 @@ skip_gmac:
+@@ -5885,6 +5892,7 @@ skip_gmac:
  		     (gdm_rxfsm == 0x23 || gdm_rxfsm == 0x24))) {
  			if (++eth->reset.gdm_rx_hang_count[i] > 2) {
  				dev_warn(eth->dev, "detect GDM%d Rx hang!\n", i + 1);
@@ -265,7 +275,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  				eth->reset.gdm_rx_hang_count[i] = 0;
  				ret = true;
  			}
-@@ -5531,6 +5538,7 @@ skip_gmac:
+@@ -5919,6 +5927,7 @@ skip_gmac:
  	    ((cdma_rxfsm != 0) && (cdma_rxfsm == eth->reset.cdma_rxfsm))) {
  		if (++eth->reset.adma_hang_count > 2) {
  			dev_warn(eth->dev, "detect ADMA Rx hang!\n");
@@ -273,7 +283,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  			eth->reset.adma_hang_count = 0;
  			ret = true;
  		}
-@@ -5548,6 +5556,7 @@ skip_gmac:
+@@ -5936,6 +5945,7 @@ skip_gmac:
  	if (!gdm_rxfc && qfsm_hang && qfwd_hang) {
  		if (++eth->reset.qdma_hang_count > 2) {
  			dev_warn(eth->dev, "detect QDMA Tx hang !\n");
@@ -281,7 +291,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  			eth->reset.qdma_hang_count = 0;
  			ret = true;
  		}
-@@ -6097,7 +6106,41 @@ static void mtk_pending_work(struct work
+@@ -6518,7 +6528,41 @@ static void mtk_pending_work(struct work
  
  	mtk_save_qdma_cfg(eth);
  	mtk_prepare_for_reset(eth);
@@ -323,7 +333,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	/* Run again reset preliminary configuration in order to avoid any
  	 * possible race during FE reset since it can run releasing RTNL lock.
  	 */
-@@ -6138,6 +6181,34 @@ static void mtk_pending_work(struct work
+@@ -6569,9 +6613,39 @@ static void mtk_pending_work(struct work
  
  	mtk_mac_fe_reset_complete(eth, restart);
  
@@ -357,8 +367,22 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 +
  	clear_bit(MTK_RESETTING, &eth->state);
  
++#if !defined(CONFIG_NET_MEDIATEK_HNAT) && !defined(CONFIG_NET_MEDIATEK_HNAT_MODULE)
  	mtk_wed_fe_reset_complete();
-@@ -7566,6 +7637,9 @@ static int mtk_probe(struct platform_dev
++#endif
+ 	mtk_restore_qdma_cfg(eth);
+ 
+ 	rtnl_unlock();
+@@ -7854,6 +7928,8 @@ static int mtk_probe(struct platform_dev
+ 	INIT_WORK(&eth->pending_work, mtk_pending_work);
+ 	INIT_WORK(&eth->netdev_restart_work, mtk_netdev_restart_work);
+ 
++	/* Ensure that the initial hardware initialization includes WDMAs reset. */
++	eth->reset.event = MTK_FE_START_RESET;
+ 	err = mtk_hw_init(eth, false);
+ 	if (err)
+ 		goto err_wed_exit;
+@@ -8060,6 +8136,9 @@ static int mtk_probe(struct platform_dev
  	eth->rx_buf_len = MTK_MAX_RX_LENGTH;
  
  	platform_set_drvdata(pdev, eth);
@@ -370,7 +394,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
-@@ -1806,7 +1806,9 @@ struct mtk_eth {
+@@ -1848,7 +1848,9 @@ struct mtk_eth {
  
  	struct {
  		struct delayed_work monitor_work;

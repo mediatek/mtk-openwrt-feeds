@@ -28,7 +28,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
-@@ -5366,8 +5366,48 @@ static int mtk_do_ioctl(struct net_devic
+@@ -5393,6 +5393,45 @@ static int mtk_do_ioctl(struct net_devic
  	return -EOPNOTSUPP;
  }
  
@@ -73,11 +73,17 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
 +
  static void mtk_prepare_for_reset(struct mtk_eth *eth)
  {
+ 	static const enum mtk_pse_port link_down_ports[] = {
+@@ -5408,7 +5447,7 @@ static void mtk_prepare_for_reset(struct
+ 		PSE_GDM3_PORT,
+ 	};
+ 	enum mtk_pse_port port;
+-	u32 val;
 +	struct mtk_mac *mac;
- 	u32 val;
  	int i;
  
-@@ -5386,9 +5426,23 @@ static void mtk_prepare_for_reset(struct
+ 	/* set FE ports link down except for QDMA_TX, PPE, and DROP ports */
+@@ -5425,9 +5464,23 @@ static void mtk_prepare_for_reset(struct
  	mtk_w32(eth, 0, MTK_FE_INT_ENABLE);
  
  	/* force link down GMAC */
@@ -104,7 +110,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	}
  }
  
-@@ -5436,6 +5490,11 @@ static void mtk_pending_work(struct work
+@@ -5475,6 +5528,11 @@ static void mtk_pending_work(struct work
  				    "Driver up/down cycle failed\n");
  			dev_close(eth->netdev[i]);
  		}
@@ -116,7 +122,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	}
  
  	clear_bit(MTK_RESETTING, &eth->state);
-@@ -6217,6 +6276,11 @@ static int mtk_add_mac(struct mtk_eth *e
+@@ -6270,6 +6328,11 @@ static int mtk_add_mac(struct mtk_eth *e
  		}
  	}
  
@@ -128,7 +134,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  	memset(mac->hwlro_ip, 0, sizeof(mac->hwlro_ip));
  	mac->hwlro_ip_cnt = 0;
  
-@@ -6845,6 +6909,9 @@ static void mtk_remove(struct platform_d
+@@ -6909,6 +6972,9 @@ static void mtk_remove(struct platform_d
  	struct mtk_mac *mac;
  	int i;
  
@@ -140,7 +146,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  		if (!eth->netdev[i])
 --- a/drivers/net/ethernet/mediatek/mtk_eth_soc.h
 +++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.h
-@@ -725,6 +725,10 @@
+@@ -729,6 +729,10 @@
  #define MT7628_SDM_MAC_ADRL	(MT7628_SDM_OFFSET + 0x0c)
  #define MT7628_SDM_MAC_ADRH	(MT7628_SDM_OFFSET + 0x10)
  
@@ -151,7 +157,7 @@ Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
  /* Counter / stat register */
  #define MT7628_SDM_TPCNT	(MT7628_SDM_OFFSET + 0x100)
  #define MT7628_SDM_TBCNT	(MT7628_SDM_OFFSET + 0x104)
-@@ -1506,6 +1510,7 @@ struct mtk_eth {
+@@ -1511,6 +1515,7 @@ struct mtk_eth {
  	struct device			*dev;
  	struct device			*dma_dev;
  	void __iomem			*base;

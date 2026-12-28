@@ -1,0 +1,53 @@
+---
+[v1] net: ethernet: mtk_eth_soc: prevent cpu mdio access during forced reset
+
+During a NETSYS SER event, the MDIO controller registers are not
+accessible, and the CPU may hang if it accesses them during this window.
+Prevent CPU access to the MDIO controller during SER to avoid the hang.
+---
+v1: Prevent cpu mdio access during forced reset.
+---
+
+From a663fe86d311470aaa92dd5006bdef2397eda8be Mon Sep 17 00:00:00 2001
+From: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
+Date: Mon, 28 Dec 2026 11:46:38 +0800
+Subject: [PATCH] net: ethernet: mtk_eth_soc: prevent cpu mdio access during
+ forced reset
+
+During a NETSYS SER event, the MDIO controller registers are not
+accessible, and the CPU may hang if it accesses them during this window.
+Prevent CPU access to the MDIO controller during SER to avoid the hang.
+
+Signed-off-by: Bo-Cun Chen <bc-bocun.chen@mediatek.com>
+---
+ drivers/net/ethernet/mediatek/mtk_eth_soc.c | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/drivers/net/ethernet/mediatek/mtk_eth_soc.c b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+index 6db7e73..3240fcd 100644
+--- a/drivers/net/ethernet/mediatek/mtk_eth_soc.c
++++ b/drivers/net/ethernet/mediatek/mtk_eth_soc.c
+@@ -5952,6 +5952,10 @@ static int mtk_hw_init(struct mtk_eth *eth, bool reset)
+ 
+ 	msleep(100);
+ 
++	/* block MDIO accesses while ETH is being reset */
++	if (eth->mii_bus)
++		mutex_lock(&eth->mii_bus->mdio_lock);
++
+ 	if (reset)
+ 		mtk_hw_warm_reset(eth);
+ 	else
+@@ -5961,6 +5965,9 @@ static int mtk_hw_init(struct mtk_eth *eth, bool reset)
+ 	if (reset && !MTK_HAS_CAPS(eth->soc->caps, MTK_SOC_MT7628))
+ 		mtk_mdio_config(eth);
+ 
++	if (eth->mii_bus)
++		mutex_unlock(&eth->mii_bus->mdio_lock);
++
+ 	if (mtk_is_netsys_v3_or_greater(eth)) {
+ 		/* Set FE to PDMAv2 if necessary */
+ 		val = mtk_r32(eth, MTK_FE_GLO_MISC);
+-- 
+2.45.2
+
